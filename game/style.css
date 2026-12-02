@@ -1,0 +1,349 @@
+/* Sunnypatch Garden — page chrome: top bar, sidebar, tool belt, overlays.
+   The garden itself is painted on the canvas; this file only frames it. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #f7f3e8;
+  color: #3a2e22;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+button { font-family: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* ---- Top bar ---- */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 16px;
+  background: #fff8e6;
+  border-bottom: 3px solid #e8d9a8;
+  flex: 0 0 auto;
+}
+.brand-title { font-size: 22px; font-weight: 800; color: #4d8a4f; letter-spacing: 0.5px; }
+.brand-sub { font-size: 12px; color: #8a7a5c; }
+
+#calendar {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.cal-day {
+  width: 34px;
+  padding: 2px 0 3px;
+  text-align: center;
+  background: #fdf6dd;
+  border: 1px solid #e8d9a8;
+  border-radius: 6px;
+  line-height: 1.1;
+}
+.cal-day.past { opacity: 0.45; }
+.cal-day.today {
+  background: #ffd94a;
+  border-color: #d9a400;
+  box-shadow: 0 0 0 2px #fff3c4;
+}
+.cal-num { display: block; font-size: 11px; font-weight: 700; }
+.cal-w { display: block; font-size: 13px; }
+
+.top-stats { display: flex; align-items: center; gap: 10px; }
+.pill {
+  background: #fff;
+  border: 1px solid #e8d9a8;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pill.coins { background: #fff3c4; border-color: #d9a400; color: #7a5b00; }
+.goal { display: flex; align-items: center; gap: 6px; }
+.goal-label { font-size: 12px; font-weight: 700; color: #8a7a5c; }
+.goal-bar {
+  width: 120px;
+  height: 12px;
+  background: #eee3c2;
+  border-radius: 999px;
+  overflow: hidden;
+}
+#goalFill {
+  height: 100%;
+  width: 33%;
+  background: linear-gradient(90deg, #7cc76a, #4d8a4f);
+  transition: width 0.4s ease;
+}
+.goal-text { font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* ---- Middle: sidebar + garden ---- */
+#middle {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+#sidebar {
+  width: 252px;
+  flex: 0 0 252px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+.panel {
+  background: #fffdf4;
+  border: 1px solid #e8d9a8;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.panel h2 { margin: 0 0 8px; font-size: 15px; color: #4d8a4f; }
+.hint { font-size: 12px; color: #8a7a5c; margin: 8px 0 0; line-height: 1.45; }
+
+.shop-card {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px dashed #eadfc0;
+}
+.shop-card:last-child { border-bottom: 0; }
+.crop-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.shop-name { font-weight: 700; font-size: 13px; }
+.shop-blurb { grid-column: 2; font-size: 11px; color: #8a7a5c; }
+.shop-price { grid-column: 3; grid-row: 1; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.buy-btn {
+  grid-column: 3;
+  grid-row: 2;
+  background: #4d8a4f;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.buy-btn:hover:not(:disabled) { background: #3c7a3e; }
+.pouch-count { grid-column: 2; font-size: 11px; color: #6b7a5c; }
+
+.basket-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 3px 0;
+}
+.basket-n { margin-left: auto; font-weight: 700; }
+.empty-note { font-size: 12px; color: #a08a68; font-style: italic; }
+.sell-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+#sellBtn {
+  background: #e07856;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+#sellBtn:hover:not(:disabled) { background: #c95f41; }
+#sellValue { font-size: 12px; font-weight: 700; color: #7a5b00; }
+
+.can-bar {
+  height: 12px;
+  background: #dceef7;
+  border-radius: 999px;
+  overflow: hidden;
+}
+#canFill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #7cc7e8, #4a90d9);
+  transition: width 0.3s ease;
+}
+#canLabel { font-size: 12px; font-weight: 700; }
+
+#gardenWrap {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+#garden {
+  width: 960px;
+  height: 620px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(90, 70, 40, 0.25);
+  cursor: crosshair;
+  background: #8fce6e;
+}
+
+#tooltip {
+  position: absolute;
+  display: none;
+  max-width: 210px;
+  background: rgba(58, 46, 34, 0.94);
+  color: #fff8e6;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 5;
+}
+#tooltip.show { display: block; }
+
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  max-width: 80%;
+  background: rgba(58, 46, 34, 0.92);
+  color: #fff8e6;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#toast.show { opacity: 1; }
+
+#nightOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 32, 68, 0.72);
+  color: #dfe8ff;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 14px;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  pointer-events: none;
+  z-index: 6;
+}
+#nightOverlay.on { opacity: 1; }
+
+/* ---- Bottom tool belt ---- */
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 10px;
+  background: #fff8e6;
+  border-top: 3px solid #e8d9a8;
+  flex: 0 0 auto;
+}
+.tools { display: flex; gap: 6px; flex-wrap: nowrap; }
+.tool-btn {
+  background: #fff;
+  border: 2px solid #e0d3ae;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3a2e22;
+  white-space: nowrap;
+}
+.tool-btn:hover { border-color: #c9b078; }
+.tool-btn.selected {
+  background: #4d8a4f;
+  border-color: #2e6b2e;
+  color: #fff;
+  box-shadow: 0 3px 0 #2e6b2e;
+}
+.tool-key {
+  display: inline-block;
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 10px;
+  margin-left: 2px;
+}
+.tool-n { font-size: 11px; opacity: 0.85; margin-left: 2px; }
+.day-controls { display: flex; gap: 8px; margin-left: auto; }
+#endDayBtn {
+  background: #3a4a7a;
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #232f52;
+  white-space: nowrap;
+}
+#endDayBtn:hover:not(:disabled) { background: #2e3d68; }
+#muteBtn, #helpBtn {
+  background: #fff;
+  border: 2px solid #e0d3ae;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---- Overlays ---- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(58, 46, 34, 0.55);
+  z-index: 20;
+}
+.overlay.show { display: flex; }
+.card {
+  width: 560px;
+  max-width: calc(100vw - 40px);
+  background: #fffdf4;
+  border: 3px solid #e8d9a8;
+  border-radius: 18px;
+  padding: 26px 30px;
+  box-shadow: 0 18px 50px rgba(40, 30, 15, 0.35);
+}
+.card h1 { margin: 0 0 6px; font-size: 30px; color: #4d8a4f; }
+.card.win h1 { color: #c98a12; }
+.card.lose h1 { color: #a05a3a; }
+.tagline { font-size: 15px; color: #6b5a42; margin: 0 0 12px; }
+.card p { line-height: 1.55; font-size: 14px; }
+.rules { padding-left: 20px; line-height: 1.65; font-size: 14px; }
+.rules li { margin-bottom: 6px; }
+.big-btn {
+  display: block;
+  margin: 18px auto 4px;
+  background: #4d8a4f;
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 13px 30px;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #2e6b2e;
+}
+.big-btn:hover { background: #3c7a3e; }
+.keys { text-align: center; font-size: 12px; color: #8a7a5c; }

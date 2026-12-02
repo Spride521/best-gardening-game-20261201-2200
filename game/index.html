@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunnypatch Garden — a 14-day gardening game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-title">🌻 Sunnypatch Garden</div>
+    <div class="brand-sub">A 14-day gardening season</div>
+  </div>
+  <div id="calendar" aria-label="Season calendar"></div>
+  <div class="top-stats">
+    <span id="weatherNow" class="pill">☀️ Sunny</span>
+    <span id="dayLabel" class="pill">Day 1 / 14</span>
+    <span id="coins" class="pill coins">30🪙</span>
+    <div class="goal">
+      <span class="goal-label">Goal</span>
+      <div class="goal-bar"><div id="goalFill"></div></div>
+      <span id="goalText" class="goal-text">30 / 250🪙</span>
+    </div>
+  </div>
+</header>
+
+<main id="middle">
+  <aside id="sidebar">
+    <section class="panel">
+      <h2>🌱 Seed Shop</h2>
+      <div id="shopList"></div>
+      <p class="hint">Seeds cost coins. Ripe crops sell for more than the seed — pick the right crop for the days left.</p>
+    </section>
+    <section class="panel">
+      <h2>🧺 Harvest Basket</h2>
+      <div id="basketList"></div>
+      <div class="sell-row">
+        <button id="sellBtn" disabled>Sell all</button>
+        <span id="sellValue"></span>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>💧 Watering Can</h2>
+      <div class="can-bar"><div id="canFill"></div></div>
+      <span id="canLabel">12 / 12 water</span>
+      <p class="hint">Click the pond in the garden to refill for free. The can refills every dawn.</p>
+    </section>
+  </aside>
+
+  <section id="gardenWrap">
+    <canvas id="garden" width="960" height="620"></canvas>
+    <div id="tooltip"></div>
+    <div id="toast"></div>
+    <div id="nightOverlay"><span>🌙 Night falls over Sunnypatch…</span></div>
+  </section>
+</main>
+
+<footer id="toolbar">
+  <div class="tools" role="toolbar" aria-label="Tools">
+    <button class="tool-btn selected" data-tool="sunberry">🌸 Sunberry <span class="tool-n">× 3</span></button>
+    <button class="tool-btn" data-tool="starcarrot">🥕 Starcarrot <span class="tool-n">× 2</span></button>
+    <button class="tool-btn" data-tool="moonmelon">🍈 Moonmelon <span class="tool-n">× 1</span></button>
+    <button class="tool-btn" data-tool="cloudpumpkin">🎃 Cloudpumpkin <span class="tool-n">× 0</span></button>
+    <button class="tool-btn" data-tool="can">💧 Can</button>
+    <button class="tool-btn" data-tool="harvest">🧤 Harvest</button>
+    <button class="tool-btn" data-tool="shovel">⛏️ Shovel</button>
+  </div>
+  <div class="day-controls">
+    <button id="endDayBtn">🌙 End Day <span class="tool-key">Space</span></button>
+    <button id="muteBtn">🔊 Sound on</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</footer>
+
+<div id="titleOverlay" class="overlay">
+  <div class="card">
+    <h1>🌻 Sunnypatch Garden</h1>
+    <p class="tagline">Fourteen days of spring. Twenty beds. One harvest goal.</p>
+    <p>Plant seeds, keep the soil damp, pull the weeds, shoo the aphids — and sell
+    enough of your harvest to reach <b>250🪙</b> before the season ends on day 14.</p>
+    <ul class="rules">
+      <li>🌸 <b>Sunberry</b> ripens in 2 days · 🥕 <b>Starcarrot</b> in 3 · 🍈 <b>Moonmelon</b> in 5 · 🎃 <b>Cloudpumpkin</b> in 6</li>
+      <li>💧 Crops only grow while their soil is damp. Sun dries beds fast — rain waters them for free.</li>
+      <li>🌿 Weeds choke a bed and spread. 🐛 Aphids nibble growth until you click them away.</li>
+      <li>🥀 Two dry dawns in a row wither a crop. Keep the can full at the pond.</li>
+    </ul>
+    <button id="startBtn" class="big-btn">Start the season</button>
+    <p class="keys">Keys: 1–4 seeds · 5 watering can · 6 harvest · 7 shovel · Space end day · M mute</p>
+  </div>
+</div>
+
+<div id="helpOverlay" class="overlay">
+  <div class="card">
+    <h1>How to play</h1>
+    <ul class="rules">
+      <li><b>Plant:</b> pick a seed (keys 1–4) and click an empty bed.</li>
+      <li><b>Water:</b> pick the can (5) and click a bed. The can holds 12 waters; refill free at the pond, or wait for dawn.</li>
+      <li><b>Harvest:</b> pick the glove (6) and click a glowing <b>RIPE!</b> bed. Sell the basket at the market stall.</li>
+      <li><b>Weed:</b> pick the shovel (7) and click a weedy bed. Click any bed with aphids to shoo them.</li>
+      <li><b>End Day</b> (Space) grows everything overnight. Rain waters for free; sun dries beds twice as fast.</li>
+      <li><b>Goal:</b> reach 250🪙 before the end of day 14. Slow crops pay more — but only if the season has days left for them.</li>
+    </ul>
+    <button id="helpClose" class="big-btn">Back to the garden</button>
+  </div>
+</div>
+
+<div id="winOverlay" class="overlay">
+  <div class="card win">
+    <h1>🎉 Season Complete!</h1>
+    <p id="winCoins"></p>
+    <p id="winStats"></p>
+    <p>Sunnypatch blooms again next spring — and your basket is full.</p>
+    <button class="big-btn restart-btn">Play again</button>
+  </div>
+</div>
+
+<div id="loseOverlay" class="overlay">
+  <div class="card lose">
+    <h1>🥀 Season Over</h1>
+    <p id="loseCoins"></p>
+    <p id="loseStats"></p>
+    <p>Tip: Sunberries turn around in 2 days — plant fast crops early, and never let a bed stay dry two dawns in a row.</p>
+    <button class="big-btn restart-btn">Try again</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
