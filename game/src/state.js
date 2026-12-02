@@ -29,7 +29,10 @@ export function mulberry32(seed) {
 }
 
 export function emptyPlot() {
-  return { crop: null, growth: 0, moisture: 1, weed: false, pest: false, dryDays: 0 };
+  // Beds start moist (2), not damp (1): a seed planted on day 1 grows at
+  // full speed, so the advertised "ripe in 2 days" holds without the player
+  // having to water first. A dry dawn still dries the bed, as before.
+  return { crop: null, growth: 0, moisture: 2, weed: false, pest: false, dryDays: 0 };
 }
 
 export function rollForecast(rng) {
@@ -44,7 +47,11 @@ export function rollForecast(rng) {
 }
 
 export function createGame(seed) {
-  const rng = mulberry32(seed == null ? (Date.now() % 2147483647) : seed);
+  // Resolve the seed once and derive both random streams from it, so a
+  // seeded run replays identically: the forecast and every dawn's weeds
+  // and pests. seed=0 is a real seed (0 >>> 0 is 0), not a fallback.
+  const baseSeed = seed == null ? (Date.now() % 2147483647) : (seed >>> 0);
+  const rng = mulberry32(baseSeed);
   const plots = [];
   for (let i = 0; i < PLOT_COUNT; i++) plots.push(emptyPlot());
   const seeds = {};
@@ -54,7 +61,7 @@ export function createGame(seed) {
     harvest[id] = 0;
   }
   return {
-    seed,
+    seed: baseSeed,
     day: 1,
     coins: START_COINS,
     seeds,
@@ -63,6 +70,10 @@ export function createGame(seed) {
     canWater: CAN_MAX,
     tool: 'sunberry',
     forecast: rollForecast(rng),
+    // A second stream for the dawn rolls, kept on the state so every dawn
+    // draws from it in order instead of seeding a fresh generator from
+    // the wall clock. Replaying a seed replays the weeds and pests too.
+    dawnRng: mulberry32((baseSeed ^ 0x9e3779b9) >>> 0),
     phase: 'title', // title | play | won | lost
     stats: { planted: 0, watered: 0, harvested: 0, earned: 0, weedsPulled: 0, pestsShooed: 0 },
     message: '',
@@ -70,6 +81,9 @@ export function createGame(seed) {
     // Transient visual effects, owned by the renderer.
     fx: [],
     night: false,
+    // True while the help card covers the garden; the input layer blocks
+    // game keys until it closes again.
+    helpOpen: false,
     hoverPlot: -1,
     mouseX: 0,
     mouseY: 0,

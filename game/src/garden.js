@@ -115,6 +115,9 @@ export function harvestPlot(state, index) {
   plot.crop = null;
   plot.growth = 0;
   plot.dryDays = 0;
+  // The aphids lived on the plant: they go with it, instead of lingering
+  // on the empty bed waiting to be clicked away.
+  plot.pest = false;
   state.fx.push({ kind: 'coins', plot: index, at: Date.now(), text: `+1 ${crop.name}` });
   say(state, `Harvested a ${crop.name}! Sell it at the market stall.`);
   return 'harvested';
@@ -127,11 +130,6 @@ export function shovelPlot(state, index) {
     state.stats.weedsPulled += 1;
     state.fx.push({ kind: 'puff', plot: index, at: Date.now() });
     say(state, 'Weed pulled. The bed is clear again.');
-    return 'weeded';
-  }
-  if (plot.crop !== null && plot.growth <= 0 && plot.dryDays >= 2) {
-    plot.crop = null;
-    say(state, 'Cleared the withered plant.');
     return 'weeded';
   }
   if (plot.crop !== null) {
@@ -155,6 +153,9 @@ export function refillCan(state) {
 export function buySeed(state, cropId) {
   const crop = CROPS[cropId];
   if (!crop) return 'nothing';
+  // No shopping during the night transition: a purchase must not land
+  // while the dawn roll is already pending.
+  if (state.phase !== 'play' || state.night) return 'nothing';
   if (state.coins < crop.seedCost) {
     say(state, `Not enough coins for ${crop.name} seeds (${crop.seedCost}🪙).`);
     return 'no-coins';
@@ -166,6 +167,10 @@ export function buySeed(state, cropId) {
 }
 
 export function sellHarvest(state) {
+  // No selling during the night transition: a sale that pushes the wallet
+  // over the goal must not be followed by the pending dawn mutating a
+  // game that is already won.
+  if (state.phase !== 'play' || state.night) return 'nothing';
   let total = 0;
   let count = 0;
   for (const id of CROP_ORDER) {
@@ -189,11 +194,18 @@ export function sellHarvest(state) {
 export function endDay(state, rng) {
   const weather = weatherToday(state);
   const w = WEATHER[weather];
-  const summary = { grew: 0, withered: 0, weeds: 0, pests: 0, rained: weather === 'rainy' };
+  const summary = { grew: 0, withered: 0, weeds: 0, pests: 0, rained: weather === 'rainy', finalSale: 0, finalHarvested: 0 };
+  // Weeds that are already there at dawn may spread; weeds that spread
+  // onto a bed this dawn wait until the next dawn to spread again, so
+  // propagation never depends on the order the beds are visited in.
+  const weedyAtDawn = state.plots.map((p) => p.weed);
 
   for (let i = 0; i < state.plots.length; i++) {
     const plot = state.plots[i];
-    if (plot.weed) {
+    // Rain falls before the dawn roll: a rainy dawn soaks the beds first,
+    // so a thirsty crop is saved by the rain instead of withering under it.
+    if (w.rain > 0) plot.moisture = Math.min(3, plot.moisture + w.rain);
+    if (weedyAtDawn[i]) {
       // Weeds choke the bed and creep into a neighbouring empty bed.
       for (const n of neighbours(i)) {
         const near = state.plots[n];
@@ -207,28 +219,31 @@ export function endDay(state, rng) {
       plot.growth = Math.max(0, plot.growth - PEST_BITE);
     }
     if (plot.crop !== null) {
-      if (plot.weed) {
-        // No growth while a weed shares the bed.
-      } else if (plot.moisture > 0) {
-        const crop = CROPS[plot.crop];
-        const rate = plot.moisture >= 2 ? 1 : 0.55;
-        plot.growth = Math.min(100, plot.growth + (100 / crop.growDays) * rate);
+      if (plot.moisture > 0) {
+        // A weed stops growth but not thirst: a dry, weed-choked bed
+        // still counts its dry days.
+        if (!plot.weed) {
+          const crop = CROPS[plot.crop];
+          const rate = plot.moisture >= 2 ? 1 : 0.55;
+          plot.growth = Math.min(100, plot.growth + (100 / crop.growDays) * rate);
+          if (plot.growth >= 100) summary.grew += 1;
+        }
         plot.dryDays = 0;
-        if (plot.growth >= 100) summary.grew += 1;
       } else {
         plot.dryDays += 1;
         if (plot.dryDays >= 2) {
           plot.crop = null;
           plot.growth = 0;
           plot.dryDays = 0;
+          // The aphids lived on the plant: they go with it.
+          plot.pest = false;
           summary.withered += 1;
         }
       }
     }
-    // Soil dries, or the rain soaks it.
-    if (w.rain > 0) plot.moisture = Math.min(3, plot.moisture + w.rain);
-    else plot.moisture = Math.max(0, plot.moisture - w.dry);
-    // New weeds and pests arrive overnight.
+    // Soil dries after growth on a dry day; rain already soaked it above.
+    if (w.rain === 0) plot.moisture = Math.max(0, plot.moisture - w.dry);
+    // New weeds arrive overnight.
     if (!plot.weed) {
       const chance = plot.crop === null ? WEED_EMPTY_CHANCE : WEED_PLANTED_CHANCE;
       if (rng() < chance) {
@@ -245,7 +260,8 @@ export function endDay(state, rng) {
       .filter(({ p }) => p.crop !== null && !p.pest && p.growth < 100);
     if (growing.length > 0 && rng() < PEST_CHANCE) {
       const pick = growing[Math.floor(rng() * growing.length)];
-      pick.p.growth = Math.max(0, pick.p.growth - PEST_BITE);
+      // The aphids move in now and start nibbling from the next dawn;
+      // there is no bite on arrival.
       pick.p.pest = true;
       summary.pests += 1;
     }
@@ -254,7 +270,50 @@ export function endDay(state, rng) {
   state.canWater = CAN_MAX;
   state.day += 1;
   if (state.day > SEASON_DAYS) {
+    // The final dawn's growth can still be sold: harvest every ripe bed
+    // and sell the whole basket before the result is decided, so a crop
+    // that ripens on the last day and produce already in the basket are
+    // never stranded.
+    for (let i = 0; i < state.plots.length; i++) {
+      const plot = state.plots[i];
+      if (isMature(plot)) {
+        state.harvest[plot.crop] += 1;
+        state.stats.harvested += 1;
+        summary.finalHarvested += 1;
+        plot.crop = null;
+        plot.growth = 0;
+        plot.dryDays = 0;
+        plot.pest = false;
+      }
+    }
+    for (const id of CROP_ORDER) {
+      summary.finalSale += state.harvest[id] * CROPS[id].sellPrice;
+      state.harvest[id] = 0;
+    }
+    if (summary.finalSale > 0) {
+      state.coins += summary.finalSale;
+      state.stats.earned += summary.finalSale;
+    }
     state.phase = state.coins >= GOAL_COINS ? 'won' : 'lost';
+  } else {
+    checkRelief(state);
   }
   return summary;
+}
+
+// A broke gardener is never stuck: with no coins for the cheapest seed,
+// no seeds, nothing planted and an empty basket, the neighbours hand over
+// one free Sunberry seed so the season can go on.
+export function checkRelief(state) {
+  if (state.phase !== 'play') return false;
+  const cheapest = Math.min(...CROP_ORDER.map((id) => CROPS[id].seedCost));
+  const seedsTotal = CROP_ORDER.reduce((n, id) => n + state.seeds[id], 0);
+  const planted = state.plots.some((p) => p.crop !== null);
+  const basket = CROP_ORDER.reduce((n, id) => n + state.harvest[id], 0);
+  if (state.coins < cheapest && seedsTotal === 0 && !planted && basket === 0) {
+    state.seeds.sunberry += 1;
+    say(state, 'The neighbours took pity — a free Sunberry seed is in your pouch!');
+    return true;
+  }
+  return false;
 }

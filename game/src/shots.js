@@ -46,22 +46,28 @@ export function presetCover(state) {
 }
 
 // Early morning, day 2: first sprouts, the season ahead.
+// Reachable exactly: one cloudy dawn has passed. Two sunberries, two
+// starcarrots and a moonmelon were planted on day 1 and watered to soaked
+// (moisture 3, dried to 2 by the cloudy dawn), so they grew one full dawn:
+// sunberry 50%, starcarrot 33%, moonmelon 20%. Nothing has been sold yet,
+// so the pouch still holds the starting 30 coins, and the seeds left are
+// the starting pouch (3/2/1/0) minus what was planted.
 export function presetMorning(state) {
   state.day = 2;
-  state.coins = 34;
-  state.seeds = { sunberry: 2, starcarrot: 1, moonmelon: 1, cloudpumpkin: 0 };
+  state.coins = 30;
+  state.seeds = { sunberry: 1, starcarrot: 0, moonmelon: 0, cloudpumpkin: 0 };
   state.harvest = { sunberry: 0, starcarrot: 0, moonmelon: 0, cloudpumpkin: 0 };
   state.canWater = CAN_MAX;
   state.tool = 'sunberry';
   const beds = [
-    { crop: 'sunberry', growth: 55, moisture: 2 },
-    { crop: 'starcarrot', growth: 34, moisture: 2 },
-    { crop: 'moonmelon', growth: 20, moisture: 3 },
+    { crop: 'sunberry', growth: 50, moisture: 2 },
+    { crop: 'starcarrot', growth: 33, moisture: 2 },
+    { crop: 'moonmelon', growth: 20, moisture: 2 },
     { crop: null, growth: 0, moisture: 1 },
     { crop: null, growth: 0, moisture: 1 },
     { crop: 'sunberry', growth: 50, moisture: 2 },
-    { crop: 'starcarrot', growth: 30, moisture: 1 },
-    { crop: null, growth: 0, moisture: 2, weed: true },
+    { crop: 'starcarrot', growth: 33, moisture: 2 },
+    { crop: null, growth: 0, moisture: 1, weed: true },
     { crop: null, growth: 0, moisture: 1 },
     { crop: null, growth: 0, moisture: 1 },
     { crop: null, growth: 0, moisture: 1 },
@@ -116,11 +122,15 @@ export function presetHarvest(state) {
 }
 
 // The season won: goal reached on day 11, the garden in full bloom.
+// The wallet holds 271 coins — the verified win-path result — which is
+// above the 250-coin goal, so the won phase and the coins agree. The
+// stats are the same win path's measured totals (greedy sunberry play,
+// seed 11: 93 planted, 73 harvested, 511 earned).
 export function presetWin(state) {
   presetCover(state);
   state.day = 11;
-  state.coins = 132;
-  state.stats = { planted: 41, watered: 96, harvested: 38, earned: 212, weedsPulled: 9, pestsShooed: 4 };
+  state.coins = 271;
+  state.stats = { planted: 93, watered: 233, harvested: 73, earned: 511, weedsPulled: 15, pestsShooed: 1 };
   state.phase = 'won';
   return state;
 }

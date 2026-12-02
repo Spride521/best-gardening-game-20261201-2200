@@ -57,13 +57,17 @@ export function attachInput(canvas, state, hooks) {
 
   window.addEventListener('keydown', (event) => {
     if (state.phase !== 'play') return;
+    if (event.code === 'KeyM') {
+      hooks.onMute();
+      return;
+    }
+    // The help overlay covers the garden: no game key reaches the beds
+    // while it is open, so Space can never end a day from behind the
+    // help card.
+    if (state.helpOpen) return;
     if (event.code === 'Space' || event.code === 'Enter') {
       event.preventDefault();
       hooks.onEndDay();
-      return;
-    }
-    if (event.code === 'KeyM') {
-      hooks.onMute();
       return;
     }
     const tool = TOOL_KEYS[event.code];

@@ -11,8 +11,9 @@ export const ROWS = 4;
 export const PLOT_COUNT = COLS * ROWS;
 
 // A crop ripens when its growth reaches 100. Each dawn it gains
-// 100 / growDays points while its soil is wet, a little less when damp,
-// nothing when dry. Two dry dawns in a row wither it.
+// 100 / growDays points at full speed while its soil is moist (2) or
+// soaked (3), about half that when damp (1), nothing when dry (0).
+// Two dry dawns in a row wither it.
 export const CROPS = {
   sunberry: {
     id: 'sunberry',

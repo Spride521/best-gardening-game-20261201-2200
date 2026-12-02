@@ -132,4 +132,13 @@ export class GardenAudio {
       if (step % 4 === 2) this.tone(scale[(step + 2) % scale.length] / 2, 0.8, 'sine', 0.025);
     }, 900);
   }
+
+  // The season is over: stop the wandering pluck instead of letting the
+  // interval run on behind the end card.
+  stopMusic() {
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
 }
